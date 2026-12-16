@@ -24,11 +24,6 @@ locals {
       "plexrequests.thenullpointer.net" = { service = local.traefik }
       "reservations.brewer.pw"          = { service = local.traefik }
     }
-
-    # No public hosts left; only the 404 catch-all remains until the
-    # cloudflared stacks at crosswinds and bunkhouse are retired.
-    "coast-ingress" = {}
-    "ranch-ingress" = {}
   }
 
   # fqdn -> the zone apex it sits under
