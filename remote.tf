@@ -5,12 +5,13 @@ variable "state_passphrase" {
 }
 
 terraform {
-  # Cloudflare R2 through the S3 API. Credentials come from AWS_ACCESS_KEY_ID
-  # and AWS_SECRET_ACCESS_KEY, the endpoint from AWS_ENDPOINT_URL_S3.
+  # Cloudflare R2 through the S3 API. The dns-config profile supplies the R2
+  # keys (~/.aws/credentials) and the account's R2 endpoint_url (~/.aws/config).
   backend "s3" {
-    bucket = "dns-config-state"
-    key    = "terraform.tfstate"
-    region = "auto"
+    bucket  = "dns-config-state"
+    key     = "terraform.tfstate"
+    region  = "auto"
+    profile = "dns-config"
 
     # R2 isn't AWS: skip the account, region and checksum calls it doesn't serve.
     skip_credentials_validation = true
