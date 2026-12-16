@@ -32,20 +32,14 @@ terraform {
       keys = key_provider.pbkdf2.state
     }
 
-    # Reads the existing plaintext state once during the move to R2. After the
-    # first encrypted write, remove it and set enforced = true on state and plan
-    # (OpenTofu rejects enforced while an unencrypted method exists).
-    method "unencrypted" "migrate" {}
-
     state {
-      method = method.aes_gcm.state
-      fallback {
-        method = method.unencrypted.migrate
-      }
+      method   = method.aes_gcm.state
+      enforced = true
     }
 
     plan {
-      method = method.aes_gcm.state
+      method   = method.aes_gcm.state
+      enforced = true
     }
   }
 }
