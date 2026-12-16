@@ -13,30 +13,22 @@ locals {
   # Two flags, each wired to a rule in security-thenullpointer_net.tf:
   # protected adds the per-IP rate limit, challenge adds the managed challenge.
   # An API client can't solve a challenge, so hosts with server-side callers
-  # (auth's OIDC back-channel; miniflux, calibre, plexrequests sync) skip it.
+  # (auth's OIDC back-channel; plexrequests sync) skip it.
+  # Only hosts used outside the household are here; the rest are reached over
+  # Tailscale at their *.home, *.coast and *.ranch names.
   tunnels = {
     "brewery-ingress" = {
       "actual.thenullpointer.net" = { service = local.traefik, protected = true, challenge = true }
       # OIDC provider: server-side callers can't solve a challenge, so rate-limit only.
-      "auth.thenullpointer.net"          = { service = local.traefik, protected = true }
-      "calibre.thenullpointer.net"       = { service = local.traefik }
-      "homeassistant.thenullpointer.net" = { service = local.traefik, protected = true, challenge = true }
-      "miniflux.thenullpointer.net"      = { service = local.traefik }
-      "plexrequests.thenullpointer.net"  = { service = local.traefik }
-      "reservations.brewer.pw"           = { service = local.traefik }
-      "vw.thenullpointer.net"            = { service = local.traefik, protected = true, challenge = true }
-      "welcomemat.thenullpointer.net"    = { service = local.traefik }
+      "auth.thenullpointer.net"         = { service = local.traefik, protected = true }
+      "plexrequests.thenullpointer.net" = { service = local.traefik }
+      "reservations.brewer.pw"          = { service = local.traefik }
     }
 
-    "coast-ingress" = {
-      "birdnet-coast.brewer.pw"                = { service = "http://birdnet-go:8080" }
-      "homeassistant-coast.thenullpointer.net" = { service = "http://homeassistant:8123" }
-    }
-
-    "ranch-ingress" = {
-      "birdnet-ranch.brewer.pw"                = { service = "http://birdnet-go:8080" }
-      "homeassistant-ranch.thenullpointer.net" = { service = "http://homeassistant:8123" }
-    }
+    # No public hosts left; only the 404 catch-all remains until the
+    # cloudflared stacks at crosswinds and bunkhouse are retired.
+    "coast-ingress" = {}
+    "ranch-ingress" = {}
   }
 
   # fqdn -> the zone apex it sits under
