@@ -71,7 +71,7 @@ resource "cloudflare_ruleset" "thenullpointer_net_ratelimit" {
     action      = "block"
     expression  = local.thenullpointer_net_protected_expr
     description = "Per-IP ceiling on tunnel-fronted hostnames"
-    enabled     = true
+    enabled     = false
 
     ratelimit {
       # ip.src alone is Enterprise-only; every other plan must pair it with the
