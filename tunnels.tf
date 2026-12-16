@@ -10,20 +10,27 @@ locals {
 
   # One list per tunnel, keyed by the name Cloudflare knows. Both the ingress
   # rules and the DNS records come from here, so the two cannot drift apart.
-  # Two flags, each wired to a rule in security-thenullpointer_net.tf:
-  # protected adds the per-IP rate limit, challenge adds the managed challenge.
-  # An API client can't solve a challenge, so hosts with server-side callers
-  # (auth's OIDC back-channel; plexrequests sync) skip it.
+  # challenge = true adds the managed challenge for suspicious sources from the
+  # zone's security file. An API client can't solve one, so hosts with
+  # server-side callers skip it.
   # Only hosts used outside the household are here; the rest are reached over
   # Tailscale at their *.home, *.coast and *.ranch names.
   tunnels = {
     "brewery-ingress" = {
-      "actual.thenullpointer.net" = { service = local.traefik, protected = true, challenge = true }
-      # OIDC provider: server-side callers can't solve a challenge, so rate-limit only.
-      "auth.thenullpointer.net"         = { service = local.traefik, protected = true }
-      "plexrequests.thenullpointer.net" = { service = local.traefik }
-      "reservations.brewer.pw"          = { service = local.traefik }
+      "actual.thenullpointer.net" = { service = local.traefik, challenge = true }
+      # The Coast and Ranch Traefik OIDC middleware calls this through Cloudflare.
+      "auth.thenullpointer.net"         = { service = local.traefik }
+      "plexrequests.thenullpointer.net" = { service = local.traefik, challenge = true }
+      "reservations.brewer.pw"          = { service = local.traefik, challenge = true }
     }
+  }
+
+  # zone -> hosts in it with challenge = true
+  challenged_hosts = {
+    for z, id in local.zones : z => sort([
+      for host, cfg in local.tunnel_hostnames : host
+      if try(cfg.challenge, false) && local.tunnel_hostname_zone[host] == z
+    ])
   }
 
   # fqdn -> the zone apex it sits under
@@ -32,7 +39,7 @@ locals {
     hname => one([for z, id in local.zones : z if endswith(hname, ".${z}")])
   }
 
-  # fqdn -> { service, tunnel, zone_id, name, protected? }
+  # fqdn -> { service, tunnel, zone_id, name, challenge? }
   # name is the short label, not the fqdn: the provider treats a changed name as
   # a new record and would destroy and recreate every hostname.
   tunnel_hostnames = merge([
